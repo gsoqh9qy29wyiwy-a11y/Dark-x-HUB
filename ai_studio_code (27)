@@ -329,7 +329,7 @@ local function CreateLoadingScreen()
     Icon.BackgroundTransparency = 1
     Icon.Size = UDim2.new(0, 80, 0, 80)
     Icon.Position = UDim2.new(0.5, -40, 0, -40)
-    Icon.Image = "rbxassetid://13458212275"
+    Icon.Image = "rbxassetid://87399935835332"
     Icon.ZIndex = 13
 
     local iconRotation = TweenService:Create(
@@ -640,7 +640,7 @@ end
 -- SOM E EXECUÇÃO SIMULTÂNEA DO CARREGAMENTO
 -- ====================================================================
 local sound = Instance.new("Sound")
-sound.SoundId = "rbxassetid://9085027122"
+sound.SoundId = "rbxassetid://1848354536"
 sound.Volume = 1
 sound.Looped = false
 sound.PlaybackSpeed = 1
