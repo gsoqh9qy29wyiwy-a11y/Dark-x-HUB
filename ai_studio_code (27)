@@ -775,29 +775,22 @@ TabServidores:AddSection({"Informações da Conexão"})
 
 local ParagraphStatus = TabServidores:AddParagraph({
     Title = "Status da Conexão",
-    Content = "Jogadores: " .. #Players:GetPlayers() .. "/" .. Players.MaxPlayers ..
-              "\nJobId: " .. string.sub(game.JobId, 1, 14) .. "..."
+    Content = "Jogadores: " .. #Players:GetPlayers() .. "/" .. Players.MaxPlayers
 })
 
--- Atualização periódica de status
 task.spawn(function()
     while task.wait(3) do
         pcall(function()
-            local ping = math.floor(Stats.Network.ServerStatsItem["Data Ping"]:GetValue())
+            local ping = math.floor(game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue())
             local fps = math.floor(1 / math.max(RunService.RenderStepped:Wait(), 0.001))
-            local tempoUptime = math.floor(workspace.DistributedGameTime)
-            local mins = math.floor(tempoUptime / 60)
-            local segs = tempoUptime % 60
-
-            ParagraphStatus:SetTitle("Status da Conexão (" .. ping .. "ms | " .. fps .. " FPS)")
-            ParagraphStatus:SetContent(
-                "👥 Jogadores: " .. #Players:GetPlayers() .. "/" .. Players.MaxPlayers ..
-                "\n⏱️ Tempo Ativo: " .. mins .. "m " .. segs .. "s" ..
-                "\n🆔 JobId: " .. string.sub(game.JobId, 1, 16) .. "..."
-            )
+            ParagraphStatus:SetTitle("Conexão: " .. ping .. "ms | " .. fps .. " FPS")
+            ParagraphStatus:SetContent("👥 Players: " .. #Players:GetPlayers() .. "/" .. Players.MaxPlayers .. "\n🆔 JobId: " .. string.sub(game.JobId, 1, 15) .. "...")
         end)
     end
 end)
+
+TabServidores:AddParagraph({"Jogadores Online", tostring(#Players:GetPlayers()) .. " / " .. tostring(Players.MaxPlayers)})
+TabServidores:AddParagraph({"Place ID", tostring(game.PlaceId)})
 
 TabServidores:AddButton({
     Name = "Copiar JobId Deste Servidor",
@@ -886,26 +879,6 @@ TabServidores:AddButton({
         end)
     end
 })
-TabServidores:AddButton({
-    Name = "Servidor Quase Vazio (Menos Players)",
-    Description = "Busca um servidor com o menor número de pessoas",
-    Callback = function()
-        task.spawn(function()
-            pcall(function()
-                local url = "https://games.roblox.com/v1/games/" .. game.PlaceId .. "/servers/Public?sortOrder=Asc&limit=100"
-                local servidores = HttpService:JSONDecode(game:HttpGet(url))
-                if servidores and servidores.data then
-                    for _, s in ipairs(servidores.data) do
-                        if s.playing >= 1 and s.playing < s.maxPlayers and s.id ~= game.JobId then
-                            TeleportService:TeleportToPlaceInstance(game.PlaceId, s.id, LocalPlayer)
-                            break
-                        end
-                    end
-                end
-            end)
-        end)
-    end
-})
 
 TabServidores:AddButton({
     Name = "Servidor Quase Cheio (Mais Players)",
@@ -924,6 +897,54 @@ TabServidores:AddButton({
                     end
                 end
             end)
+        end)
+    end
+})
+
+TabServidores:AddButton({
+    Name = "Trocar de Servidor (Server Hop)",
+    Description = "Entra em um servidor público diferente",
+    Callback = function()
+        SendNotification("Servidores", "Procurando servidor...", 3)
+        task.spawn(function()
+            local url = "https://games.roblox.com/v1/games/" .. game.PlaceId .. "/servers/Public?sortOrder=Desc&limit=100"
+            local success, res = pcall(function() return game:HttpGet(url) end)
+            if success and res then
+                local data = HttpService:JSONDecode(res)
+                if data and data.data then
+                    for _, s in ipairs(data.data) do
+                        if s.playing < s.maxPlayers and s.id ~= game.JobId then
+                            TeleportService:TeleportToPlaceInstance(game.PlaceId, s.id, LocalPlayer)
+                            return
+                        end
+                    end
+                end
+            end
+            SendNotification("Servidores", "Nenhum outro servidor encontrado.", 3)
+        end)
+    end
+})
+
+TabServidores:AddButton({
+    Name = "Entrar em Servidor Vazio (Small Server)",
+    Description = "Busca servidor com poucos jogadores",
+    Callback = function()
+        SendNotification("Servidores", "Procurando servidor vazio...", 3)
+        task.spawn(function()
+            local url = "https://games.roblox.com/v1/games/" .. game.PlaceId .. "/servers/Public?sortOrder=Asc&limit=100"
+            local success, res = pcall(function() return game:HttpGet(url) end)
+            if success and res then
+                local data = HttpService:JSONDecode(res)
+                if data and data.data then
+                    for _, s in ipairs(data.data) do
+                        if s.playing > 0 and s.playing < s.maxPlayers and s.id ~= game.JobId then
+                            TeleportService:TeleportToPlaceInstance(game.PlaceId, s.id, LocalPlayer)
+                            return
+                        end
+                    end
+                end
+            end
+            SendNotification("Servidores", "Nenhum servidor vazio encontrado.", 3)
         end)
     end
 })
