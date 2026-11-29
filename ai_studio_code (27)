@@ -789,6 +789,9 @@ task.spawn(function()
     end
 end)
 
+TabServidores:AddParagraph({"Jogadores Online", tostring(#Players:GetPlayers()) .. " / " .. tostring(Players.MaxPlayers)})
+TabServidores:AddParagraph({"Place ID", tostring(game.PlaceId)})
+
 TabServidores:AddButton({
     Name = "Copiar JobId Deste Servidor",
     Callback = function() setclipboard(game.JobId) end
