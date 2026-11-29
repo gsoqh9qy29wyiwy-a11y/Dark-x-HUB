@@ -682,22 +682,22 @@ StarterGui:SetCore("SendNotification", {
 pcall(function()
     ReplicatedStorage.RE["1RPNam1eTex1t"]:FireServer(table.unpack({
         [1] = "RolePlayBio",
-        [2] = "In Execution",
+        [2] = "Creator: Antônio Carlolx7",
     }))
 
     ReplicatedStorage.RE["1RPNam1eTex1t"]:FireServer(table.unpack({
         [1] = "RolePlayName",
-        [2] = "ま S4turn Hub",
+        [2] = "Dark x Hub",
     }))
 
     ReplicatedStorage.RE["1RPNam1eColo1r"]:FireServer(table.unpack({
         [1] = "PickingRPBioColor",
-        [2] = Color3.new(0, 0, 0),
+        [2] = Color3.new(255, 0, 0),
     }))
 
     ReplicatedStorage.RE["1RPNam1eColo1r"]:FireServer(table.unpack({
         [1] = "PickingRPNameColor",
-        [2] = Color3.new(255, 255, 255),
+        [2] = Color3.new(255, 0, 0),
     }))
 end)
 
@@ -767,153 +767,6 @@ local Tab2 = Window:MakeTab({Title = "Player", Icon = "user"})
 local ChildTab = Window:MakeTab({"Criança", "baby"})
 local TabAdmin = Window:MakeTab({"Admin👑", "home"})
 local TabServidores = Window:MakeTab({"Servidores 🌐", "globe"})
-
--- ====================================================================
--- BANNER HACKER NA ABA PLAYER
--- ====================================================================
-local function InserirBannerHacker(aba)
-    local container = nil
-    if type(aba) == "table" then
-        container = aba.Container or aba.Page or aba.Scroll or aba.List
-        if not container then
-            for _, obj in pairs(aba) do
-                if typeof(obj) == "Instance" and (obj:IsA("ScrollingFrame") or obj:IsA("Frame")) then
-                    container = obj
-                    break
-                end
-            end
-        end
-    end
-    if not container then return end
-
-    local Card = Instance.new("Frame", container)
-    Card.Name = "BannerHacker"
-    Card.Size = UDim2.new(1, -10, 0, 185)
-    Card.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
-    Card.BorderSizePixel = 0
-    Card.LayoutOrder = -999
-
-    local cCorner = Instance.new("UICorner", Card)
-    cCorner.CornerRadius = UDim.new(0, 10)
-
-    local cStroke = Instance.new("UIStroke", Card)
-    cStroke.Color = Color3.fromRGB(220, 30, 30)
-    cStroke.Thickness = 1.5
-
-    local Foto = Instance.new("ImageLabel", Card)
-    Foto.Size = UDim2.new(1, -16, 0, 135)
-    Foto.Position = UDim2.new(0, 8, 0, 8)
-    Foto.BackgroundTransparency = 1
-    Foto.Image = "rbxassetid://113088956809836"
-    Foto.ScaleType = Enum.ScaleType.Fit
-
-    local fCorner = Instance.new("UICorner", Foto)
-    fCorner.CornerRadius = UDim.new(0, 8)
-
-    local Titulo = Instance.new("TextLabel", Card)
-    Titulo.Size = UDim2.new(1, 0, 0, 32)
-    Titulo.Position = UDim2.new(0, 0, 0, 146)
-    Titulo.BackgroundTransparency = 1
-    Titulo.Text = "DARK X HUB"
-    Titulo.TextColor3 = Color3.fromRGB(255, 30, 30)
-    Titulo.Font = Enum.Font.GothamBold
-    Titulo.TextSize = 17
-end
-
-InserirBannerHacker(Tab2)
-
--- ====================================================================
--- SISTEMA CLICK SELECT PLAYER (INTEGRADO NA TABTROLL)
--- ====================================================================
-local PlayerDrop, PlayerDrop2 = nil, nil
-local clickSelectActive = false
-
-local function SelecionarJogadorPorInstancia(instancia)
-    if not instancia then return end
-    local modelo = instancia:FindFirstAncestorOfClass("Model")
-    if not modelo then return end
-    local alvo = Players:GetPlayerFromCharacter(modelo)
-    
-    if alvo and alvo ~= LocalPlayer then
-        _G.SelectedPlayer = alvo.Name
-        pcall(function()
-            if PlayerDrop and PlayerDrop.Set then PlayerDrop:Set(alvo.Name) end
-            if PlayerDrop2 and PlayerDrop2.Set then PlayerDrop2:Set(alvo.Name) end
-        end)
-        StarterGui:SetCore("SendNotification", {
-            Title = "Jogador Selecionado",
-            Text = alvo.DisplayName .. " (@" .. alvo.Name .. ")",
-            Duration = 3
-        })
-        return true
-    end
-    return false
-end
-
-local function ProcessarCliqueTela(pos)
-    local raio = Camera:ScreenPointToRay(pos.X, pos.Y)
-    local prms = RaycastParams.new()
-    prms.FilterType = Enum.RaycastFilterType.Exclude
-    if LocalPlayer.Character then prms.FilterDescendantsInstances = {LocalPlayer.Character} end
-    local hit = Workspace:Raycast(raio.Origin, raio.Direction * 1500, prms)
-    if hit and hit.Instance then SelecionarJogadorPorInstancia(hit.Instance) end
-end
-
-UserInputService.TouchTap:Connect(function(toques, proc)
-    if proc or not clickSelectActive then return end
-    if toques and toques[1] then ProcessarCliqueTela(toques[1]) end
-end)
-
-UserInputService.InputEnded:Connect(function(input, proc)
-    if proc or not clickSelectActive then return end
-    if input.UserInputType == Enum.UserInputType.MouseButton1 then ProcessarCliqueTela(input.Position) end
-end)
-
--- ====================================================================
--- CONTEÚDO DA TABTROLL
--- ====================================================================
-TabTroll:AddSection({"Seleção de Jogadores"})
-
-local function updatePlayerList()
-    local list = {}
-    for _, p in pairs(Players:GetPlayers()) do
-        if p ~= LocalPlayer then table.insert(list, p.Name) end
-    end
-    if #list == 0 then table.insert(list, "Nenhum Jogador no Servidor") end
-    return list
-end
-
-PlayerDrop = TabTroll:AddDropdown({
-    Name = "Lista de jogadores",
-    Options = updatePlayerList(),
-    Default = "Nenhum Jogador No Servidor",
-    Callback = function(v) _G.SelectedPlayer = v end
-})
-
-TabTroll:AddButton({
-    Name = "Atualizar Lista de jogadores", 
-    Callback = function() 
-        if PlayerDrop then PlayerDrop:Set(updatePlayerList()) end
-        if PlayerDrop2 then PlayerDrop2:Set(updatePlayerList()) end
-    end
-})
-
-TabTroll:AddToggle({
-    Name = "Click Select Player (Toque na Tela)",
-    Description = "Dê um toque ou clique no jogador para selecioná-lo",
-    Default = false,
-    Callback = function(state) clickSelectActive = state end
-})
-
-TabTroll:AddButton({
-    Name = "Teleportar até o Alvo",
-    Callback = function()
-        local T = Players:FindFirstChild(_G.SelectedPlayer)
-        if T and T.Character and T.Character:FindFirstChild("HumanoidRootPart") and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
-            LocalPlayer.Character.HumanoidRootPart.CFrame = T.Character.HumanoidRootPart.CFrame
-        end
-    end
-})
 
 -- ====================================================================
 -- CONTEÚDO DA TAB SERVIDORES 🌐
