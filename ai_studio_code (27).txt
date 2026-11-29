@@ -1,0 +1,1050 @@
+--[====================================================================--
+--                        DARK X HUB - BROOKHAVEN                       --
+--                          by HACKELINDOO                              --
+--====================================================================--
+
+-- ====================================================================
+-- SERVIÇOS INICIAIS
+-- ====================================================================
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer or Players.PlayerAdded:Wait()
+local lp = LocalPlayer
+
+local TweenService = game:GetService("TweenService")
+local CoreGui = game:GetService("CoreGui")
+local StarterGui = game:GetService("StarterGui")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+local TextChatService = game:GetService("TextChatService")
+local UserInputService = game:GetService("UserInputService")
+local HttpService = game:GetService("HttpService")
+local TeleportService = game:GetService("TeleportService")
+local SoundService = game:GetService("SoundService")
+local MarketplaceService = game:GetService("MarketplaceService")
+
+local Player = LocalPlayer
+local PlayerGui = Player:WaitForChild("PlayerGui")
+local Camera = Workspace.CurrentCamera
+
+local vu6, vu7, vu8, vu9, vu10, vuCam = Players, LocalPlayer, ReplicatedStorage, Workspace, RunService, Camera
+
+if not LocalPlayer then
+    print("Abortado: script precisa rodar como LocalScript (LocalPlayer inválido).")
+    return
+end
+
+-- ====================================================================
+-- NOVO SISTEMA DE CARREGAMENTO (LOADING SCREEN PERSONALIZADA)
+-- ====================================================================
+local LoadingConfig = {
+    Duration = 8,
+    FadeOutTime = 1.5,
+    BarColor = Color3.fromRGB(255, 0, 0),
+    BarGlow = Color3.fromRGB(255, 0, 0),
+    BackgroundColor = Color3.fromRGB(255, 0, 0), 
+    TextColor = Color3.fromRGB(255, 0, 0),
+    ParticleCount = 150,
+    ParticleSpeed = 2,
+    ParticleSize = 3
+}
+
+local LoadingElements = {
+    ("Sucesso"),
+}
+
+local Particles = {}
+local AnimationConnections = {}
+
+local function CreateStarParticle(parent, x, y)
+    local star = Instance.new("Frame")
+    star.Name = "StarParticle"
+    star.Parent = parent
+    star.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    star.BorderSizePixel = 0
+    star.Size = UDim2.new(0, math.random(2, LoadingConfig.ParticleSize), 0, math.random(2, LoadingConfig.ParticleSize))
+    star.Position = UDim2.new(0, x, 0, y)
+    star.ZIndex = 8
+    star.BackgroundTransparency = math.random(0, 50) / 100
+
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(1, 0)
+    corner.Parent = star
+
+    local gradient = Instance.new("UIGradient")
+    gradient.Parent = star
+    gradient.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 0, 0)),
+        ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 0, 0)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 0, 0))
+    })
+
+    local particle = {
+        frame = star,
+        speedX = (math.random(-100, 100) / 100) * LoadingConfig.ParticleSpeed,
+        speedY = (math.random(-100, 100) / 100) * LoadingConfig.ParticleSpeed,
+        rotationSpeed = math.random(-5, 5),
+        pulseSpeed = math.random(1, 3),
+        opacity = math.random(30, 100) / 100
+    }
+
+    return particle
+end
+
+local function CreateParticleSystem(parent)
+    local screenSize = workspace.CurrentCamera.ViewportSize
+
+    for i = 1, LoadingConfig.ParticleCount do
+        local x = math.random(0, screenSize.X)
+        local y = math.random(0, screenSize.Y)
+        local particle = CreateStarParticle(parent, x, y)
+        table.insert(Particles, particle)
+    end
+end
+
+local RectangleParticles = {}
+
+local function CreateRectangleParticle(parent, x)
+    local rect = Instance.new("Frame")
+    rect.Name = "RectangleParticle"
+    rect.Parent = parent
+    rect.Size = UDim2.new(0, math.random(8, 25), 0, math.random(15, 50)) 
+    rect.Position = UDim2.new(0, x, 0, -50) 
+    rect.BackgroundColor3 = Color3.fromRGB(255, 0, 0) 
+    rect.BorderSizePixel = 0
+    rect.ZIndex = 8
+    rect.BackgroundTransparency = math.random(20, 60) / 100 
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, math.random(2, 8))
+    corner.Parent = rect
+
+    local gradient = Instance.new("UIGradient")
+    gradient.Parent = rect
+    gradient.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 0, 0)),
+        ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 0, 0)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 0, 0))
+    })
+    gradient.Rotation = math.random(0, 360)
+
+    local particle = {
+        frame = rect,
+        speedY = math.random(3, 8),
+        rotationSpeed = math.random(-2, 2), 
+    }
+
+    return particle
+end
+
+local function CreateRectangleSystem(parent)
+    local screenSize = workspace.CurrentCamera.ViewportSize
+    local spacing = 40
+    local columns = math.ceil(screenSize.X / spacing) 
+
+    for i = 1, columns do
+        local x = (i - 1) * spacing + math.random(-15, 15) 
+        for j = 1, math.random(8, 15) do 
+            local delayedSpawn = math.random(0, 300) / 100
+            task.delay(delayedSpawn * 0.01, function()
+                local particle = CreateRectangleParticle(parent, x)
+                table.insert(RectangleParticles, particle)
+            end)
+        end
+    end
+end
+
+local function UpdateRectangles()
+    local screenSize = workspace.CurrentCamera.ViewportSize
+
+    for i, particle in pairs(RectangleParticles) do
+        if particle.frame and particle.frame.Parent then
+            local newY = particle.frame.Position.Y.Offset + particle.speedY
+            particle.frame.Rotation = particle.frame.Rotation + particle.rotationSpeed
+            local pulseValue = math.sin(tick() * 2 + i) * 0.2 + 0.5
+            particle.frame.BackgroundTransparency = math.min(0.9, particle.frame.BackgroundTransparency + pulseValue * 0.1)
+            if newY > screenSize.Y + 100 then
+                newY = -50
+                local newX = math.random(0, screenSize.X)
+                particle.frame.Position = UDim2.new(0, newX, 0, newY)
+            else
+                particle.frame.Position = UDim2.new(0, particle.frame.Position.X.Offset, 0, newY)
+            end
+        end
+    end
+end
+
+local function UpdateParticles(parentFrame)
+    local screenSize = workspace.CurrentCamera.ViewportSize
+    for _, particle in pairs(Particles) do
+        if particle.frame and particle.frame.Parent then
+            local currentPos = particle.frame.Position
+            local newX = currentPos.X.Offset + particle.speedX
+            local newY = currentPos.Y.Offset + particle.speedY
+            
+            if newX < -10 then
+                newX = screenSize.X + 10
+            elseif newX > screenSize.X + 10 then
+                newX = -10
+            end
+            
+            if newY < -10 then
+                newY = screenSize.Y + 10
+            elseif newY > screenSize.Y + 10 then
+                newY = -10
+            end
+            
+            particle.frame.Position = UDim2.new(0, newX, 0, newY)
+            particle.frame.Rotation = particle.frame.Rotation + particle.rotationSpeed
+            
+            local pulseValue = math.sin(tick() * particle.pulseSpeed * 2) * 0.4 + 0.6
+            particle.frame.BackgroundTransparency = 1 - (particle.opacity * pulseValue)
+            local sizeMultiplier = 1 + (math.sin(tick() * particle.pulseSpeed * 0.5) * 0.2)
+            particle.frame.Size = UDim2.new(0, LoadingConfig.ParticleSize * sizeMultiplier, 0, LoadingConfig.ParticleSize * sizeMultiplier)
+        end
+    end
+end
+
+local function CreateAdvancedBackground(parent)
+    local bgFrame = Instance.new("Frame")
+    bgFrame.Name = "AdvancedBackground"
+    bgFrame.Parent = parent
+    bgFrame.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+    bgFrame.BorderSizePixel = 0
+    bgFrame.Size = UDim2.new(1, 0, 1, 0)
+    bgFrame.Position = UDim2.new(0, 0, 0, 0)
+    bgFrame.ZIndex = 1
+
+    local gradient1 = Instance.new("UIGradient")
+    gradient1.Parent = bgFrame
+    gradient1.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 0, 0)),
+        ColorSequenceKeypoint.new(0.3, Color3.fromRGB(0, 0, 0)),
+        ColorSequenceKeypoint.new(0.7, Color3.fromRGB(255, 0, 0)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 0, 0))
+    })
+    gradient1.Rotation = 45
+
+    local animateGradient = TweenService:Create(
+        gradient1,
+        TweenInfo.new(4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+        {Rotation = 225}
+    )
+    animateGradient:Play()
+    table.insert(AnimationConnections, animateGradient)
+
+    local overlay = Instance.new("Frame")
+    overlay.Name = "Overlay"
+    overlay.Parent = bgFrame
+    overlay.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+    overlay.BorderSizePixel = 0
+    overlay.Size = UDim2.new(1, 0, 1, 0)
+    overlay.Position = UDim2.new(0, 0, 0, 0)
+    overlay.ZIndex = 2
+    overlay.BackgroundTransparency = 0.3
+
+    local overlayGradient = Instance.new("UIGradient")
+    overlayGradient.Parent = overlay
+    overlayGradient.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 0, 0)),
+        ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 0, 0)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 0, 20))
+    })
+    overlayGradient.Rotation = -45
+
+    local animateOverlay = TweenService:Create(
+        overlayGradient,
+        TweenInfo.new(6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+        {Rotation = 315}
+    )
+    animateOverlay:Play()
+    table.insert(AnimationConnections, animateOverlay)
+
+    return bgFrame
+end
+
+local function CreatePulsingCircles(parent)
+    for i = 1, 5 do
+        local circle = Instance.new("Frame")
+        circle.Name = "PulsingCircle" .. i
+        circle.Parent = parent
+        circle.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
+        circle.BorderSizePixel = 0
+        circle.Size = UDim2.new(0, 100 + (i * 50), 0, 100 + (i * 50))
+        circle.Position = UDim2.new(0.5, -(50 + (i * 25)), 0.5, -(50 + (i * 25)))
+        circle.ZIndex = 3
+        circle.BackgroundTransparency = 0.8 + (i * 0.03)
+        
+        local corner = Instance.new("UICorner")
+        corner.CornerRadius = UDim.new(1, 0)
+        corner.Parent = circle
+        
+        local pulseTween = TweenService:Create(
+            circle,
+            TweenInfo.new(2 + (i * 0.3), Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+            {
+                Size = UDim2.new(0, 120 + (i * 60), 0, 120 + (i * 60)),
+                Position = UDim2.new(0.5, -(60 + (i * 30)), 0.5, -(60 + (i * 30))),
+                BackgroundTransparency = 0.95
+            }
+        )
+        pulseTween:Play()
+        table.insert(AnimationConnections, pulseTween)
+    end
+end
+
+local function CreateLoadingScreen()
+    local ScreenGui = Instance.new("ScreenGui")
+    ScreenGui.Name = "PremiumLoadingScreen"
+    ScreenGui.Parent = PlayerGui
+    ScreenGui.ResetOnSpawn = false
+    ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    ScreenGui.ScreenInsets = Enum.ScreenInsets.None
+    ScreenGui.IgnoreGuiInset = true
+
+    local MainFrame = Instance.new("Frame")
+    MainFrame.Name = "MainFrame"
+    MainFrame.Parent = ScreenGui
+    MainFrame.BackgroundColor3 = LoadingConfig.BackgroundColor
+    MainFrame.BorderSizePixel = 0
+    MainFrame.Size = UDim2.new(1, 0, 1, 0)
+    MainFrame.Position = UDim2.new(0, 0, 0, 0)
+    MainFrame.ZIndex = 10
+
+    local advancedBg = CreateAdvancedBackground(MainFrame)
+    CreatePulsingCircles(MainFrame)
+    CreateParticleSystem(MainFrame)
+    CreateRectangleSystem(MainFrame)
+
+    local CenterContainer = Instance.new("Frame")
+    CenterContainer.Name = "CenterContainer"
+    CenterContainer.Parent = MainFrame
+    CenterContainer.BackgroundTransparency = 1
+    CenterContainer.Size = UDim2.new(0, 600, 0, 400)
+    CenterContainer.Position = UDim2.new(0.5, -300, 0.5, -100)
+    CenterContainer.ZIndex = 11
+
+    local Icon = Instance.new("ImageLabel")
+    Icon.Name = "Icon"
+    Icon.Parent = CenterContainer
+    Icon.BackgroundTransparency = 1
+    Icon.Size = UDim2.new(0, 80, 0, 80)
+    Icon.Position = UDim2.new(0.5, -40, 0, -40)
+    Icon.Image = "rbxassetid://13458212275"
+    Icon.ZIndex = 13
+
+    local iconRotation = TweenService:Create(
+        Icon,
+        TweenInfo.new(4, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1),
+        {Rotation = 360}
+    )
+    iconRotation:Play()
+    table.insert(AnimationConnections, iconRotation)
+
+    local iconPulse = TweenService:Create(
+        Icon,
+        TweenInfo.new(2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+        {
+            Size = UDim2.new(0, 90, 0, 90),
+            Position = UDim2.new(0.5, -45, 0, -45)
+        }
+    )
+    iconPulse:Play()
+    table.insert(AnimationConnections, iconPulse)
+
+    local uiStroke = Instance.new("UIStroke")
+    uiStroke.Parent = Icon
+    uiStroke.Color = Color3.fromRGB(255, 0, 0)
+    uiStroke.Thickness = 3
+    uiStroke.Transparency = 0.3
+
+    local strokeGlow = TweenService:Create(
+        uiStroke,
+        TweenInfo.new(1.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+        {Transparency = 0.1, Thickness = 5}
+    )
+    strokeGlow:Play()
+    table.insert(AnimationConnections, strokeGlow)
+
+    local TitleLabel = Instance.new("TextLabel")
+    TitleLabel.Name = "TitleLabel"
+    TitleLabel.Parent = CenterContainer
+    TitleLabel.BackgroundTransparency = 1
+    TitleLabel.Size = UDim2.new(1, 0, 0, 80)
+    TitleLabel.Position = UDim2.new(0, 0, 0, 50)
+    TitleLabel.Text = "DARK X HUB"
+    TitleLabel.TextColor3 = LoadingConfig.TextColor
+    TitleLabel.TextScaled = true
+    TitleLabel.Font = Enum.Font.GothamBold
+    TitleLabel.ZIndex = 12
+
+    local titleStroke = Instance.new("UIStroke")
+    titleStroke.Parent = TitleLabel
+    titleStroke.Color = Color3.fromRGB(0, 0, 0)
+    titleStroke.Thickness = 2
+    titleStroke.Transparency = 0.5
+
+    local TitleGradient = Instance.new("UIGradient")
+    TitleGradient.Parent = TitleLabel
+    TitleGradient.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 0, 0)),
+        ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 0, 0)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 0, 0))
+    })
+
+    local titleAnimation = TweenService:Create(
+        TitleGradient,
+        TweenInfo.new(3, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+        {Offset = Vector2.new(2, 0)}
+    )
+    titleAnimation:Play()
+    table.insert(AnimationConnections, titleAnimation)
+
+    local glowTween = TweenService:Create(
+        titleStroke,
+        TweenInfo.new(2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+        {Transparency = 0.1}
+    )
+    glowTween:Play()
+    table.insert(AnimationConnections, glowTween)
+
+    local SubtitleLabel = Instance.new("TextLabel")
+    SubtitleLabel.Name = "SubtitleLabel"
+    SubtitleLabel.Parent = MainFrame
+    SubtitleLabel.BackgroundTransparency = 1
+    SubtitleLabel.Size = UDim2.new(0, 400, 0, 40)
+    SubtitleLabel.Position = UDim2.new(0.5, -600, 1, -50) 
+    SubtitleLabel.Text = ""
+    SubtitleLabel.TextColor3 = Color3.fromRGB(180, 180, 180)
+    SubtitleLabel.TextScaled = false
+    SubtitleLabel.TextSize = 12
+    SubtitleLabel.Font = Enum.Font.Gotham
+
+    SubtitleLabel.ZIndex = 12
+    SubtitleLabel.TextXAlignment = Enum.TextXAlignment.Center
+    SubtitleLabel.TextYAlignment = Enum.TextYAlignment.Bottom
+
+    local ProgressContainer = Instance.new("Frame")
+    ProgressContainer.Name = "ProgressContainer"
+    ProgressContainer.Parent = CenterContainer
+    ProgressContainer.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+    ProgressContainer.BorderSizePixel = 0
+    ProgressContainer.Size = UDim2.new(1, 0, 0, 25)
+    ProgressContainer.Position = UDim2.new(0, 0, 0, 160)
+    ProgressContainer.ZIndex = 12
+
+    local ProgressCorner = Instance.new("UICorner")
+    ProgressCorner.CornerRadius = UDim.new(0, 12)
+    ProgressCorner.Parent = ProgressContainer
+
+    local ProgressStroke = Instance.new("UIStroke")
+    ProgressStroke.Parent = ProgressContainer
+    ProgressStroke.Color = LoadingConfig.BarGlow
+    ProgressStroke.Thickness = 2
+    ProgressStroke.Transparency = 0.3
+
+    local strokePulse = TweenService:Create(
+        ProgressStroke,
+        TweenInfo.new(1.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+        {Transparency = 0.1}
+    )
+    strokePulse:Play()
+    table.insert(AnimationConnections, strokePulse)
+
+    local ProgressBar = Instance.new("Frame")
+    ProgressBar.Name = "ProgressBar"
+    ProgressBar.Parent = ProgressContainer
+    ProgressBar.BackgroundColor3 = LoadingConfig.BarColor
+    ProgressBar.BorderSizePixel = 0
+    ProgressBar.Size = UDim2.new(0, 0, 1, 0)
+    ProgressBar.Position = UDim2.new(0, 0, 0, 0)
+    ProgressBar.ZIndex = 13
+
+    local BarCorner = Instance.new("UICorner")
+    BarCorner.CornerRadius = UDim.new(0, 12)
+    BarCorner.Parent = ProgressBar
+
+    local BarGradient = Instance.new("UIGradient")
+    BarGradient.Parent = ProgressBar
+    BarGradient.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, LoadingConfig.BarColor),
+        ColorSequenceKeypoint.new(0.5, LoadingConfig.BarGlow),
+        ColorSequenceKeypoint.new(1, LoadingConfig.BarColor)
+    })
+
+    local barGradientAnim = TweenService:Create(
+        BarGradient,
+        TweenInfo.new(2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+        {Offset = Vector2.new(1, 0)}
+    )
+    barGradientAnim:Play()
+    table.insert(AnimationConnections, barGradientAnim)
+
+    local PercentageLabel = Instance.new("TextLabel")
+    PercentageLabel.Name = "PercentageLabel"
+    PercentageLabel.Parent = CenterContainer
+    PercentageLabel.BackgroundTransparency = 1
+    PercentageLabel.Size = UDim2.new(1, 0, 0, 40)
+    PercentageLabel.Position = UDim2.new(0, 0, 0, 200)
+    PercentageLabel.Text = "0%"
+    PercentageLabel.TextColor3 = LoadingConfig.BarColor
+    PercentageLabel.TextScaled = true
+    PercentageLabel.Font = Enum.Font.GothamBold
+    PercentageLabel.ZIndex = 12
+
+    local StatusLabel = Instance.new("TextLabel")
+    StatusLabel.Name = "StatusLabel"
+    StatusLabel.Parent = CenterContainer
+    StatusLabel.BackgroundTransparency = 1
+    StatusLabel.Size = UDim2.new(1, 0, 0, 30)
+    StatusLabel.Position = UDim2.new(0, 0, 0, 250)
+    StatusLabel.Text = "The Boss HACKELINDOO"
+    StatusLabel.TextColor3 = Color3.fromRGB(255, 0, 0)
+    StatusLabel.TextScaled = true
+    StatusLabel.Font = Enum.Font.Gotham
+    StatusLabel.ZIndex = 12
+
+    local DotsLabel = Instance.new("TextLabel")
+    DotsLabel.Name = "DotsLabel"
+    DotsLabel.Parent = CenterContainer
+    DotsLabel.BackgroundTransparency = 1
+    DotsLabel.Size = UDim2.new(0, 60, 0, 30)
+    DotsLabel.Position = UDim2.new(1, -60, 0, 250)
+    DotsLabel.Text = ""
+    DotsLabel.TextColor3 = Color3.fromRGB(255, 0, 0)
+    DotsLabel.TextScaled = true
+    DotsLabel.Font = Enum.Font.Gotham
+    DotsLabel.ZIndex = 12
+
+    return ScreenGui, ProgressBar, PercentageLabel, StatusLabel, DotsLabel, nil, MainFrame
+end
+
+local function AnimateDots(dotsLabel)
+    local dots = ""
+    local dotCount = 0
+
+    task.spawn(function()
+        while dotsLabel and dotsLabel.Parent do
+            dotCount = (dotCount + 1) % 4
+            dots = string.rep(".", dotCount)
+            dotsLabel.Text = dots
+            task.wait(0.4)
+        end
+    end)
+end
+
+local function solutionsLoad()
+    local screenGui, progressBar, percentageLabel, statusLabel, dotsLabel, glowEffect, mainFrame = CreateLoadingScreen()
+
+    AnimateDots(dotsLabel)
+
+    local particleConnection = RunService.Heartbeat:Connect(function()
+        UpdateParticles(mainFrame)    
+        UpdateRectangles()            
+    end)
+    table.insert(AnimationConnections, particleConnection)
+
+    local startTime = tick()
+    local currentElementIndex = 1
+    local lastElementTime = startTime
+
+    local function updateProgress()
+        local elapsed = tick() - startTime
+        local progress = math.min(elapsed / LoadingConfig.Duration, 1)
+        local percentage = math.floor(progress * 100)
+        
+        local barTween = TweenService:Create(
+            progressBar,
+            TweenInfo.new(0.2, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
+            {Size = UDim2.new(progress, 0, 1, 0)}
+        )
+        barTween:Play()
+        
+        local percentTween = TweenService:Create(
+            percentageLabel,
+            TweenInfo.new(0.1, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
+            {TextColor3 = Color3.fromRGB(255+ (percentage * 0.2), 45+ (percentage * 0.1), 0)}
+        )
+        percentTween:Play()
+        
+        percentageLabel.Text = percentage .. "%"
+        
+        local elementTime = LoadingConfig.Duration / #LoadingElements
+        if tick() - lastElementTime >= elementTime and currentElementIndex <= #LoadingElements then
+            statusLabel.Text = LoadingElements[currentElementIndex]
+            
+            local statusTween = TweenService:Create(
+                statusLabel,
+                TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+                {TextTransparency = 0}
+            )
+            statusTween:Play()
+            
+            currentElementIndex = currentElementIndex + 1
+            lastElementTime = tick()
+        end
+        
+        if progress >= 1 then
+            task.wait(0.8)
+            
+            for _, connection in pairs(AnimationConnections) do
+                if typeof(connection) == "RBXScriptConnection" then
+                    connection:Disconnect()
+                elseif typeof(connection) == "Tween" then
+                    connection:Cancel()
+                end
+            end
+            
+            for _, particle in pairs(Particles) do
+                if particle.frame then
+                    particle.frame:Destroy()
+                end
+            end
+            
+            local fadeOutTween = TweenService:Create(
+                mainFrame,
+                TweenInfo.new(LoadingConfig.FadeOutTime, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
+                {
+                    BackgroundTransparency = 1,
+                    Size = UDim2.new(1.5, 0, 1.5, 0),
+                    Position = UDim2.new(-0.25, 0, -0.25, 0)
+                }
+            )
+            
+            local contentFadeTween = TweenService:Create(
+                mainFrame.CenterContainer,
+                TweenInfo.new(LoadingConfig.FadeOutTime * 0.7, Enum.EasingStyle.Back, Enum.EasingDirection.In),
+                {
+                    Size = UDim2.new(0, 0, 0, 0),
+                    Position = UDim2.new(0.5, 0, 0.5, 0)
+                }
+            )
+            
+            fadeOutTween:Play()
+            contentFadeTween:Play()
+            
+            fadeOutTween.Completed:Connect(function()
+                screenGui:Destroy()
+            end)
+            
+            return
+        end
+        
+        RunService.Heartbeat:Wait()
+        updateProgress()
+    end
+
+    updateProgress()
+end
+
+-- ====================================================================
+-- SOM E EXECUÇÃO SIMULTÂNEA DO CARREGAMENTO
+-- ====================================================================
+local sound = Instance.new("Sound")
+sound.SoundId = "rbxassetid://9085027122"
+sound.Volume = 1
+sound.Looped = false
+sound.PlaybackSpeed = 1
+sound.Parent = SoundService
+
+sound.Ended:Connect(function()
+    sound:Destroy()
+end)
+
+task.spawn(function()
+    solutionsLoad()
+end)
+
+task.spawn(function()
+    sound:Play()
+end)
+
+task.wait(LoadingConfig.Duration + 1)
+
+-- ====================================================================
+-- CHECAGEM DE PLACE (BROOKHAVEN)
+-- ====================================================================
+local Brokhavem = 4924922222
+local maconha = 4924922222
+
+if game.PlaceId ~= maconha and game.GameId ~= maconha then
+    LocalPlayer:Kick("This game is not supported.")
+    return
+end
+
+-- Exibe a notificação de boas-vindas
+StarterGui:SetCore("SendNotification", {
+    Title = "DARK X HUB",
+    Text = "Bem-vindo à  DARK X HUB",
+    Duration = 4
+})
+
+-- Seta o Roleplay Bio / Nome / Cores
+pcall(function()
+    ReplicatedStorage.RE["1RPNam1eTex1t"]:FireServer(table.unpack({
+        [1] = "RolePlayBio",
+        [2] = "In Execution",
+    }))
+
+    ReplicatedStorage.RE["1RPNam1eTex1t"]:FireServer(table.unpack({
+        [1] = "RolePlayName",
+        [2] = "ま S4turn Hub",
+    }))
+
+    ReplicatedStorage.RE["1RPNam1eColo1r"]:FireServer(table.unpack({
+        [1] = "PickingRPBioColor",
+        [2] = Color3.new(0, 0, 0),
+    }))
+
+    ReplicatedStorage.RE["1RPNam1eColo1r"]:FireServer(table.unpack({
+        [1] = "PickingRPNameColor",
+        [2] = Color3.new(255, 255, 255),
+    }))
+end)
+
+-- ====================================================================
+-- CONFIGURAÇÃO DE SERVIDORES SALVOS
+-- ====================================================================
+local ARQUIVO_SERVIDORES = "DarkXHub_SavedServers.json"
+local ServidoresSalvos = {}
+local NomeDoServidorDigitado = ""
+local ServidorSelecionado = ""
+local JobIdManualDigitado = ""
+
+if isfile and isfile(ARQUIVO_SERVIDORES) then
+    pcall(function()
+        local r = HttpService:JSONDecode(readfile(ARQUIVO_SERVIDORES))
+        if type(r) == "table" then ServidoresSalvos = r end
+    end)
+end
+
+local function SalvarDadosNoArquivo()
+    if writefile then pcall(function() writefile(ARQUIVO_SERVIDORES, HttpService:JSONEncode(ServidoresSalvos)) end) end
+end
+
+local function ObterListaParaDropdown()
+    local lista = {}
+    for nome, _ in pairs(ServidoresSalvos) do table.insert(lista, nome) end
+    if #lista == 0 then table.insert(lista, "Nenhum servidor salvo") end
+    return lista
+end
+
+-- ====================================================================
+-- INÍCIO DA JANELA PRINCIPAL (REDZLIB)
+-- ====================================================================
+local redzlib = loadstring(game:HttpGet("https://raw.githubusercontent.com/gsoqh9qy29wyiwy-a11y/Dark-x-HUB-/refs/heads/main/XqZsnzRQ.txt"))()
+
+local Window = redzlib:MakeWindow({
+    Title = "Dark x Hub",
+    SubTitle = "Brookhaven RP | by HACKELINDOO",
+    SaveFolder = "UnifiedHubConfig"
+})
+
+Window:AddMinimizeButton({
+    Button = { Image = "rbxassetid://113088956809836", BackgroundTransparency = 0, Size = UDim2.new(0, 50, 0, 50) },
+    Corner = { CornerRadius = UDim.new(35, 1) },
+})
+
+-- ====================================================================
+-- CRIAÇÃO DAS ABAS
+-- ====================================================================
+local Tab1 = Window:MakeTab({ Title = "Informações 1", Icon = "rbxassetid://15309138473"})
+local InfoTab = Window:MakeTab({Title = "Informações 2", Icon = "rbxassetid://15309138473"})
+local TabTroll = Window:MakeTab({"Troll", "rbxassetid://131153193945220"})
+local TrollTab = Window:MakeTab({ Title = "Troll Scripts", Icon = "rbxassetid://13364900349" })
+local PropsTab = Window:MakeTab({Title = "Props", Icon = "rbxassetid://10709810948"})
+local CasasTab = Window:MakeTab({Title = "Casas", Icon = "home"})
+local TabTP = Window:MakeTab({" Teleportes", "map"})
+local Tab3 = Window:MakeTab({"Avatar", "shirt"})
+local TabAntis = Window:MakeTab({"Proteção", "shield"})
+local TabLag = Window:MakeTab({"Lag Server", "bomb"})
+local Tab5 = Window:MakeTab({"Carro", "car"})
+local Tabscript = Window:MakeTab({"Scripts", "scroll"})
+local TabAudio = Window:MakeTab({"Audio All", "radio"})    
+local TabMusic = Window:MakeTab({"Music", "music"}) 
+local TabRGB = Window:MakeTab({ Title = "RGB", Icon = "brush"})
+local TabExpansao = Window:MakeTab({"Skybox", "home"})
+local Tab2 = Window:MakeTab({Title = "Player", Icon = "user"})
+local ChildTab = Window:MakeTab({"Criança", "baby"})
+local TabAdmin = Window:MakeTab({"Admin👑", "home"})
+local TabServidores = Window:MakeTab({"Servidores 🌐", "globe"})
+
+-- ====================================================================
+-- BANNER HACKER NA ABA PLAYER
+-- ====================================================================
+local function InserirBannerHacker(aba)
+    local container = nil
+    if type(aba) == "table" then
+        container = aba.Container or aba.Page or aba.Scroll or aba.List
+        if not container then
+            for _, obj in pairs(aba) do
+                if typeof(obj) == "Instance" and (obj:IsA("ScrollingFrame") or obj:IsA("Frame")) then
+                    container = obj
+                    break
+                end
+            end
+        end
+    end
+    if not container then return end
+
+    local Card = Instance.new("Frame", container)
+    Card.Name = "BannerHacker"
+    Card.Size = UDim2.new(1, -10, 0, 185)
+    Card.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
+    Card.BorderSizePixel = 0
+    Card.LayoutOrder = -999
+
+    local cCorner = Instance.new("UICorner", Card)
+    cCorner.CornerRadius = UDim.new(0, 10)
+
+    local cStroke = Instance.new("UIStroke", Card)
+    cStroke.Color = Color3.fromRGB(220, 30, 30)
+    cStroke.Thickness = 1.5
+
+    local Foto = Instance.new("ImageLabel", Card)
+    Foto.Size = UDim2.new(1, -16, 0, 135)
+    Foto.Position = UDim2.new(0, 8, 0, 8)
+    Foto.BackgroundTransparency = 1
+    Foto.Image = "rbxassetid://113088956809836"
+    Foto.ScaleType = Enum.ScaleType.Fit
+
+    local fCorner = Instance.new("UICorner", Foto)
+    fCorner.CornerRadius = UDim.new(0, 8)
+
+    local Titulo = Instance.new("TextLabel", Card)
+    Titulo.Size = UDim2.new(1, 0, 0, 32)
+    Titulo.Position = UDim2.new(0, 0, 0, 146)
+    Titulo.BackgroundTransparency = 1
+    Titulo.Text = "DARK X HUB"
+    Titulo.TextColor3 = Color3.fromRGB(255, 30, 30)
+    Titulo.Font = Enum.Font.GothamBold
+    Titulo.TextSize = 17
+end
+
+InserirBannerHacker(Tab2)
+
+-- ====================================================================
+-- SISTEMA CLICK SELECT PLAYER (INTEGRADO NA TABTROLL)
+-- ====================================================================
+local PlayerDrop, PlayerDrop2 = nil, nil
+local clickSelectActive = false
+
+local function SelecionarJogadorPorInstancia(instancia)
+    if not instancia then return end
+    local modelo = instancia:FindFirstAncestorOfClass("Model")
+    if not modelo then return end
+    local alvo = Players:GetPlayerFromCharacter(modelo)
+    
+    if alvo and alvo ~= LocalPlayer then
+        _G.SelectedPlayer = alvo.Name
+        pcall(function()
+            if PlayerDrop and PlayerDrop.Set then PlayerDrop:Set(alvo.Name) end
+            if PlayerDrop2 and PlayerDrop2.Set then PlayerDrop2:Set(alvo.Name) end
+        end)
+        StarterGui:SetCore("SendNotification", {
+            Title = "Jogador Selecionado",
+            Text = alvo.DisplayName .. " (@" .. alvo.Name .. ")",
+            Duration = 3
+        })
+        return true
+    end
+    return false
+end
+
+local function ProcessarCliqueTela(pos)
+    local raio = Camera:ScreenPointToRay(pos.X, pos.Y)
+    local prms = RaycastParams.new()
+    prms.FilterType = Enum.RaycastFilterType.Exclude
+    if LocalPlayer.Character then prms.FilterDescendantsInstances = {LocalPlayer.Character} end
+    local hit = Workspace:Raycast(raio.Origin, raio.Direction * 1500, prms)
+    if hit and hit.Instance then SelecionarJogadorPorInstancia(hit.Instance) end
+end
+
+UserInputService.TouchTap:Connect(function(toques, proc)
+    if proc or not clickSelectActive then return end
+    if toques and toques[1] then ProcessarCliqueTela(toques[1]) end
+end)
+
+UserInputService.InputEnded:Connect(function(input, proc)
+    if proc or not clickSelectActive then return end
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then ProcessarCliqueTela(input.Position) end
+end)
+
+-- ====================================================================
+-- CONTEÚDO DA TABTROLL
+-- ====================================================================
+TabTroll:AddSection({"Seleção de Jogadores"})
+
+local function updatePlayerList()
+    local list = {}
+    for _, p in pairs(Players:GetPlayers()) do
+        if p ~= LocalPlayer then table.insert(list, p.Name) end
+    end
+    if #list == 0 then table.insert(list, "Nenhum Jogador no Servidor") end
+    return list
+end
+
+PlayerDrop = TabTroll:AddDropdown({
+    Name = "Lista de jogadores",
+    Options = updatePlayerList(),
+    Default = "Nenhum Jogador No Servidor",
+    Callback = function(v) _G.SelectedPlayer = v end
+})
+
+TabTroll:AddButton({
+    Name = "Atualizar Lista de jogadores", 
+    Callback = function() 
+        if PlayerDrop then PlayerDrop:Set(updatePlayerList()) end
+        if PlayerDrop2 then PlayerDrop2:Set(updatePlayerList()) end
+    end
+})
+
+TabTroll:AddToggle({
+    Name = "Click Select Player (Toque na Tela)",
+    Description = "Dê um toque ou clique no jogador para selecioná-lo",
+    Default = false,
+    Callback = function(state) clickSelectActive = state end
+})
+
+TabTroll:AddButton({
+    Name = "Teleportar até o Alvo",
+    Callback = function()
+        local T = Players:FindFirstChild(_G.SelectedPlayer)
+        if T and T.Character and T.Character:FindFirstChild("HumanoidRootPart") and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+            LocalPlayer.Character.HumanoidRootPart.CFrame = T.Character.HumanoidRootPart.CFrame
+        end
+    end
+})
+
+-- ====================================================================
+-- CONTEÚDO DA TAB SERVIDORES 🌐
+-- ====================================================================
+TabServidores:AddSection({"Informações da Conexão"})
+
+local ParagraphStatus = TabServidores:AddParagraph({
+    Title = "Status da Conexão",
+    Content = "Jogadores: " .. #Players:GetPlayers() .. "/" .. Players.MaxPlayers
+})
+
+task.spawn(function()
+    while task.wait(3) do
+        pcall(function()
+            local ping = math.floor(game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue())
+            local fps = math.floor(1 / math.max(RunService.RenderStepped:Wait(), 0.001))
+            ParagraphStatus:SetTitle("Conexão: " .. ping .. "ms | " .. fps .. " FPS")
+            ParagraphStatus:SetContent("👥 Players: " .. #Players:GetPlayers() .. "/" .. Players.MaxPlayers .. "\n🆔 JobId: " .. string.sub(game.JobId, 1, 15) .. "...")
+        end)
+    end
+end)
+
+TabServidores:AddButton({
+    Name = "Copiar JobId Deste Servidor",
+    Callback = function() setclipboard(game.JobId) end
+})
+
+TabServidores:AddSection({"Salvar e Gerenciar"})
+
+TabServidores:AddTextBox({
+    Name = "Nome do Servidor",
+    Default = "",
+    PlaceholderText = "Digite um nome...",
+    ClearTextOnFocus = true,
+    Callback = function(t) NomeDoServidorDigitado = t end
+})
+
+local DropdownServidores
+local function RefreshServersDropdown()
+    if DropdownServidores then pcall(function() DropdownServidores:Set(ObterListaParaDropdown()) end) end
+end
+
+TabServidores:AddButton({
+    Name = "Salvar Servidor Atual",
+    Callback = function()
+        if NomeDoServidorDigitado ~= "" then
+            ServidoresSalvos[NomeDoServidorDigitado] = game.JobId
+            SalvarDadosNoArquivo()
+            RefreshServersDropdown()
+        end
+    end
+})
+
+DropdownServidores = TabServidores:AddDropdown({
+    Name = "Servidores Salvos",
+    Options = ObterListaParaDropdown(),
+    Default = "",
+    Callback = function(v) if v ~= "Nenhum servidor salvo" then ServidorSelecionado = v else ServidorSelecionado = "" end end
+})
+
+TabServidores:AddButton({
+    Name = "Entrar no Selecionado",
+    Callback = function()
+        if ServidoresSalvos[ServidorSelecionado] then
+            TeleportService:TeleportToPlaceInstance(game.PlaceId, ServidoresSalvos[ServidorSelecionado], LocalPlayer)
+        end
+    end
+})
+
+TabServidores:AddButton({
+    Name = "Excluir Selecionado",
+    Callback = function()
+        if ServidoresSalvos[ServidorSelecionado] then
+            ServidoresSalvos[ServidorSelecionado] = nil
+            SalvarDadosNoArquivo()
+            ServidorSelecionado = ""
+            RefreshServersDropdown()
+        end
+    end
+})
+
+TabServidores:AddSection({"Troca de Servidor (Server Hop)"})
+
+TabServidores:AddButton({
+    Name = "Reentrar no Mesmo Servidor (Rejoin)",
+    Callback = function()
+        if #Players:GetPlayers() <= 1 then TeleportService:Teleport(game.PlaceId, LocalPlayer)
+        else TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, LocalPlayer) end
+    end
+})
+
+TabServidores:AddButton({
+    Name = "Trocar de Servidor (Aleatório)",
+    Callback = function()
+        task.spawn(function()
+            pcall(function()
+                local s = HttpService:JSONDecode(game:HttpGet("https://games.roblox.com/v1/games/" .. game.PlaceId .. "/servers/Public?sortOrder=Desc&limit=100"))
+                if s and s.data then
+                    for _, srv in ipairs(s.data) do
+                        if srv.playing < srv.maxPlayers and srv.id ~= game.JobId then
+                            TeleportService:TeleportToPlaceInstance(game.PlaceId, srv.id, LocalPlayer)
+                            break
+                        end
+                    end
+                end
+            end)
+        end)
+    end
+})
+
+-- ====================================================================
+-- CONTEÚDO DA TAB2 (PLAYER - WALKSPEED)
+-- ====================================================================
+Tab2:AddSection({"Modificações do Personagem"})
+
+local WalkSpeedValue = 16
+Tab2:AddSlider({
+    Name = "Velocidade (WalkSpeed)",
+    Min = 16,
+    Max = 200,
+    Default = 16,
+    Increment = 1,
+    Callback = function(v) WalkSpeedValue = v end
+})
+
+RunService.RenderStepped:Connect(function()
+    local char = LocalPlayer.Character
+    if char and char:FindFirstChild("Humanoid") then
+        char.Humanoid.WalkSpeed = WalkSpeedValue
+    end
+end)
+
+-- Abre a interface na aba inicial
+Window:SelectTab(Tab1)
