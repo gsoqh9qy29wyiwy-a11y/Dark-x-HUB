@@ -775,22 +775,29 @@ TabServidores:AddSection({"Informações da Conexão"})
 
 local ParagraphStatus = TabServidores:AddParagraph({
     Title = "Status da Conexão",
-    Content = "Jogadores: " .. #Players:GetPlayers() .. "/" .. Players.MaxPlayers
+    Content = "Jogadores: " .. #Players:GetPlayers() .. "/" .. Players.MaxPlayers ..
+              "\nJobId: " .. string.sub(game.JobId, 1, 14) .. "..."
 })
 
+-- Atualização periódica de status
 task.spawn(function()
     while task.wait(3) do
         pcall(function()
-            local ping = math.floor(game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue())
+            local ping = math.floor(Stats.Network.ServerStatsItem["Data Ping"]:GetValue())
             local fps = math.floor(1 / math.max(RunService.RenderStepped:Wait(), 0.001))
-            ParagraphStatus:SetTitle("Conexão: " .. ping .. "ms | " .. fps .. " FPS")
-            ParagraphStatus:SetContent("👥 Players: " .. #Players:GetPlayers() .. "/" .. Players.MaxPlayers .. "\n🆔 JobId: " .. string.sub(game.JobId, 1, 15) .. "...")
+            local tempoUptime = math.floor(workspace.DistributedGameTime)
+            local mins = math.floor(tempoUptime / 60)
+            local segs = tempoUptime % 60
+
+            ParagraphStatus:SetTitle("Status da Conexão (" .. ping .. "ms | " .. fps .. " FPS)")
+            ParagraphStatus:SetContent(
+                "👥 Jogadores: " .. #Players:GetPlayers() .. "/" .. Players.MaxPlayers ..
+                "\n⏱️ Tempo Ativo: " .. mins .. "m " .. segs .. "s" ..
+                "\n🆔 JobId: " .. string.sub(game.JobId, 1, 16) .. "..."
+            )
         end)
     end
 end)
-
-TabServidores:AddParagraph({"Jogadores Online", tostring(#Players:GetPlayers()) .. " / " .. tostring(Players.MaxPlayers)})
-TabServidores:AddParagraph({"Place ID", tostring(game.PlaceId)})
 
 TabServidores:AddButton({
     Name = "Copiar JobId Deste Servidor",
@@ -879,7 +886,110 @@ TabServidores:AddButton({
         end)
     end
 })
+TabServidores:AddButton({
+    Name = "Servidor Quase Vazio (Menos Players)",
+    Description = "Busca um servidor com o menor número de pessoas",
+    Callback = function()
+        task.spawn(function()
+            pcall(function()
+                local url = "https://games.roblox.com/v1/games/" .. game.PlaceId .. "/servers/Public?sortOrder=Asc&limit=100"
+                local servidores = HttpService:JSONDecode(game:HttpGet(url))
+                if servidores and servidores.data then
+                    for _, s in ipairs(servidores.data) do
+                        if s.playing >= 1 and s.playing < s.maxPlayers and s.id ~= game.JobId then
+                            TeleportService:TeleportToPlaceInstance(game.PlaceId, s.id, LocalPlayer)
+                            break
+                        end
+                    end
+                end
+            end)
+        end)
+    end
+})
 
+TabServidores:AddButton({
+    Name = "Servidor Quase Cheio (Mais Players)",
+    Description = "Busca um servidor bem movimentado",
+    Callback = function()
+        task.spawn(function()
+            pcall(function()
+                local url = "https://games.roblox.com/v1/games/" .. game.PlaceId .. "/servers/Public?sortOrder=Desc&limit=100"
+                local servidores = HttpService:JSONDecode(game:HttpGet(url))
+                if servidores and servidores.data then
+                    for _, s in ipairs(servidores.data) do
+                        if s.playing >= (s.maxPlayers - 3) and s.playing < s.maxPlayers and s.id ~= game.JobId then
+                            TeleportService:TeleportToPlaceInstance(game.PlaceId, s.id, LocalPlayer)
+                            break
+                        end
+                    end
+                end
+            end)
+        end)
+    end
+})
+
+-- --------------------------------------------------------------------
+-- SEÇÃO 5: FERRAMENTAS E UTILITÁRIOS DE CONEXÃO
+-- --------------------------------------------------------------------
+TabServidores:AddSection({"Proteções de Conexão"})
+
+local antiAfkConn = nil
+TabServidores:AddToggle({
+    Name = "Anti-AFK (Não Desconectar)",
+    Description = "Evita ser desconectado por inatividade após 20 minutos",
+    Default = false,
+    Callback = function(state)
+        if state then
+            local vu = game:GetService("VirtualUser")
+            antiAfkConn = LocalPlayer.Idled:Connect(function()
+                vu:CaptureController()
+                vu:ClickButton2(Vector2.new())
+            end)
+            game:GetService("StarterGui"):SetCore("SendNotification", {
+                Title = "Anti-AFK",
+                Text = "Proteção Anti-AFK ativada!",
+                Duration = 3
+            })
+        else
+            if antiAfkConn then
+                antiAfkConn:Disconnect()
+                antiAfkConn = nil
+            end
+        end
+    end
+})
+
+local autoRejoinAtivo = false
+TabServidores:AddToggle({
+    Name = "Auto-Rejoin se Desconectar",
+    Description = "Tenta reentrar no servidor caso sua conexão caia",
+    Default = false,
+    Callback = function(state)
+        autoRejoinAtivo = state
+        if state then
+            game:GetService("CoreGui").RobloxPromptGui.promptOverlay.ChildAdded:Connect(function(child)
+                if autoRejoinAtivo and child.Name == "ErrorPrompt" then
+                    task.wait(1.5)
+                    TeleportService:Teleport(game.PlaceId, LocalPlayer)
+                end
+            end)
+        end
+    end
+})
+
+TabServidores:AddButton({
+    Name = "Gerar Script de Convite do Servidor",
+    Description = "Copia um script em Lua para enviar para seus amigos entrarem aqui",
+    Callback = function()
+        local scriptCode = 'game:GetService("TeleportService"):TeleportToPlaceInstance(' .. game.PlaceId .. ', "' .. game.JobId .. '", game.Players.LocalPlayer)'
+        setclipboard(scriptCode)
+        game:GetService("StarterGui"):SetCore("SendNotification", {
+            Title = "Script Copiado!",
+            Text = "Código de teleporte copiado para mandar no Discord/Zap!",
+            Duration = 3.5
+        })
+    end
+})
 -- ====================================================================
 -- CONTEÚDO DA TAB2 (PLAYER - WALKSPEED)
 -- ====================================================================
