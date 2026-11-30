@@ -3,6 +3,11 @@
 --                          by HACKELINDOO                              --
 --====================================================================--
 
+--[====================================================================--
+--                        DARK X HUB - BROOKHAVEN                       --
+--                          by HACKELINDOO                              --
+--====================================================================--
+
 local Players = game:GetService("Players")
 local LocalPlayer = Players.LocalPlayer or Players.PlayerAdded:Wait()
 local lp = LocalPlayer
@@ -1470,6 +1475,7 @@ local function ObterListaParaDropdown()
     return lista
 end
 
+-- CRIA A TAB NA INTERFACE (Fica embaixo da TabAdmin)
 local TabServidores = Window:MakeTab({"Servidores 🌐", "globe"})
 
 -- SEÇÃO: INFORMAÇÕES DO SERVIDOR
