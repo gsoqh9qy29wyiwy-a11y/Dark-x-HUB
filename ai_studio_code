@@ -1444,6 +1444,60 @@ end
 local TabServidores = Window:MakeTab({"Servidores 🌐", "globe"})
 
 -- ====================================================================
+-- ABA: CARRO 
+-- ====================================================================
+    local carSpeed = 25
+    local turboValue = "25"
+    
+    -- ==================== 1. VELOCIDADE E TURBO ====================
+    pcall(function()
+        Tab5:AddSection({"Velocidade Sem GamePass"})
+
+        Tab5:AddTextBox({
+            Name = "Definir Velocidade",
+            PlaceholderText = "Ex: 999999",
+            Callback = function(v)
+                carSpeed = tonumber(v) or carSpeed
+            end
+        })
+
+        Tab5:AddTextBox({
+            Name = "Definir Turbo",
+            PlaceholderText = "Ex: 999999",
+            Callback = function(v)
+                turboValue = tostring(v)
+            end
+        })
+
+        Tab5:AddButton({
+            Name = "Aplicar Velocidade e Turbo",
+            Callback = function()
+                local vehicles = Workspace:FindFirstChild("Vehicles")
+                local car = vehicles and vehicles:FindFirstChild(LocalPlayer.Name .. "Car")
+                if not car then return end
+
+                local function apply(seat)
+                    if seat then
+                        local ms = seat:FindFirstChild("MaxSpeed") or seat:FindFirstChild("TopSpeed")
+                        if ms then ms.Value = carSpeed end
+                        local tb = seat:FindFirstChild("Turbo")
+                        if tb then tb.Value = turboValue end
+                    end
+                end
+
+                if car:FindFirstChild("Seats") then apply(car.Seats:FindFirstChild("VehicleSeat")) end
+                if car:FindFirstChild("Body") then apply(car.Body:FindFirstChild("VehicleSeat")) end
+
+                StarterGui:SetCore("SendNotification", {
+                    Title = "Sucesso ✅",
+                    Text = "Velocidade e Turbo Aplicados!",
+                    Duration = 4
+                })
+            end
+        })
+    end)
+
+-- ====================================================================
 -- ABA: Scripts
 -- ====================================================================
 Tabscript:AddSection({"Scripts👾Exploits"})
